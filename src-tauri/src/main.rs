@@ -6,7 +6,7 @@
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
@@ -107,10 +107,10 @@ fn open_overlay(app: AppHandle, kind: String) -> Result<(), String> {
         let _ = win.set_focus();
         return Ok(());
     }
-    let (title, w, h) = if kind == "timer" {
-        ("开荒计时", 300.0, 380.0)
-    } else {
-        ("DPS 计算器", 360.0, 340.0)
+    let (title, w, h) = match kind.as_str() {
+        "timer" => ("开荒计时", 300.0, 380.0),
+        "guide" => ("伴随提示", 340.0, 420.0),
+        _ => ("DPS 计算器", 360.0, 340.0),
     };
     WebviewWindowBuilder::new(&app, &label, WebviewUrl::App(format!("overlay.html#{kind}").into()))
         .title(title)
@@ -131,8 +131,17 @@ fn main() {
                     if event.state() != ShortcutState::Pressed {
                         return;
                     }
-                    let kind = if shortcut.key == Code::KeyT { "timer" } else { "calc" };
-                    let _ = open_overlay(app.clone(), kind.to_string());
+                    match shortcut.key {
+                        Code::KeyN => { let _ = app.emit("guide-next", ()); }
+                        Code::KeyH => {
+                            if let Some(win) = app.get_webview_window("overlay-guide") {
+                                let _ = win.hide();
+                            }
+                        }
+                        Code::KeyG => { let _ = open_overlay(app.clone(), "guide".to_string()); }
+                        Code::KeyT => { let _ = open_overlay(app.clone(), "timer".to_string()); }
+                        _ => { let _ = open_overlay(app.clone(), "calc".to_string()); }
+                    }
                 })
                 .build(),
         )
@@ -142,6 +151,11 @@ fn main() {
             let timer = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyT);
             let _ = app.global_shortcut().register(calc);
             let _ = app.global_shortcut().register(timer);
+            // 伴随提示：Ctrl+Shift+G 显示 / N 下一步 / H 隐藏
+            for code in [Code::KeyG, Code::KeyN, Code::KeyH] {
+                let s = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), code);
+                let _ = app.global_shortcut().register(s);
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

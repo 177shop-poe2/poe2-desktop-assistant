@@ -87,6 +87,7 @@
   calc();
   $('open-calc-overlay').addEventListener('click', function () { openOverlay('calc'); });
   $('open-timer-overlay').addEventListener('click', function () { openOverlay('timer'); });
+  $('open-guide-overlay').addEventListener('click', function () { openOverlay('guide'); });
   function openOverlay(kind) {
     if (invoke) invoke('open_overlay', { kind: kind }).catch(function (e) { alert('打开悬浮窗失败：' + e); });
     else window.open('overlay.html#' + kind, '_blank', 'width=360,height=420');

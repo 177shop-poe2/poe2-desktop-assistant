@@ -16,6 +16,7 @@
   <button data-tab="calc">悬浮计算器</button>
   <button data-tab="timer">开荒计时</button>
   <button data-tab="clip">剪贴板装备解析</button>
+  <button data-tab="guide">伴随提示</button>
 </nav>
 
 <section id="tab-filter" class="panel on">
@@ -82,6 +83,13 @@
   <textarea id="clip-text" rows="8" placeholder="也可以把装备文本粘贴到这里"></textarea>
   <button id="clip-parse">解析粘贴内容</button>
   <div id="clip-result" class="result"></div>
+</section>
+
+<section id="tab-guide" class="panel">
+  <h2>伴随提示悬浮窗</h2>
+  <p>置顶小窗陪你开荒：按章节/等级提示下一步去哪、拿什么奖励、技能怎么连。僧侣冰川之刺路线优先，通用路线可选。</p>
+  <p>快捷键：<kbd>Ctrl+Shift+G</kbd> 打开/显示 · <kbd>Ctrl+Shift+N</kbd> 下一步 · <kbd>Ctrl+Shift+H</kbd> 隐藏。只读提示，不读游戏内存、不自动化操作。</p>
+  <button id="open-guide-overlay" class="primary">打开伴随提示窗</button>
 </section>
 
 <footer>本站为玩家自制工具，与 Grinding Gear Games 无关。源码与更新：github.com/177shop-poe2</footer>

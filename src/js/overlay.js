@@ -4,7 +4,39 @@
   var L = window.PoeLogic;
   function $(id) { return document.getElementById(id); }
   var kind = (location.hash || '#calc').slice(1);
-  if (kind === 'timer') {
+  if (kind === 'guide') {
+    $('overlay-guide').hidden = false;
+    var routes = window.PoeGuideData.routes, G = window.PoeGuide;
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem('poe-guide') || '{}'); } catch (e) {}
+    var route = routes.filter(function (r) { return r.id === saved.route; })[0] || routes[0];
+    var step = G.clampStep(route, saved.step || 0);
+    var sel = $('og-route');
+    sel.innerHTML = routes.map(function (r) { return '<option value="' + r.id + '">' + r.name + '</option>'; }).join('');
+    sel.value = route.id;
+    function drawGuide() {
+      var s = route.steps[step], p = G.progress(route, step);
+      $('og-progress').textContent = s.act + ' · 等级 ' + s.level + ' · 第 ' + p.current + '/' + p.total + ' 步';
+      $('og-title').textContent = s.title;
+      $('og-body').textContent = '去哪：' + s.go + '\n奖励：' + s.reward + '\n技能连接：' + s.link + '\n提示：' + s.tip;
+      try { localStorage.setItem('poe-guide', JSON.stringify({ route: route.id, step: step })); } catch (e) {}
+    }
+    sel.addEventListener('change', function () {
+      route = routes.filter(function (r) { return r.id === sel.value; })[0] || routes[0];
+      step = 0; drawGuide();
+    });
+    $('og-next').addEventListener('click', function () { step = G.nextStep(route, step); drawGuide(); });
+    $('og-prev').addEventListener('click', function () { step = G.prevStep(route, step); drawGuide(); });
+    $('og-hide').addEventListener('click', function () {
+      if (window.__TAURI__ && window.__TAURI__.window) window.__TAURI__.window.getCurrentWindow().hide();
+    });
+    // 全局快捷键事件由 Rust 转发：guide-next / guide-prev
+    if (window.__TAURI__ && window.__TAURI__.event) {
+      window.__TAURI__.event.listen('guide-next', function () { step = G.nextStep(route, step); drawGuide(); });
+      window.__TAURI__.event.listen('guide-prev', function () { step = G.prevStep(route, step); drawGuide(); });
+    }
+    drawGuide();
+  } else if (kind === 'timer') {
     $('overlay-timer').hidden = false;
     var t0 = 0, elapsed = 0, running = false, laps = [], tick = null;
     function draw() { $('ot-display').textContent = L.fmtTime((elapsed + (running ? Date.now() - t0 : 0)) / 1000); }

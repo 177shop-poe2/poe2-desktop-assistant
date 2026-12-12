@@ -30,7 +30,22 @@
   </div>
   <ol id="ot-laps"></ol>
 </div>
+<div id="overlay-guide" hidden>
+  <h3>伴随提示 · 下一步做什么</h3>
+  <label>路线<select id="og-route"></select></label>
+  <p class="muted" id="og-progress"></p>
+  <h4 id="og-title"></h4>
+  <p id="og-body" class="result"></p>
+  <div class="row">
+    <button id="og-prev">上一步</button>
+    <button id="og-next" class="primary">下一步 Ctrl+Shift+N</button>
+    <button id="og-hide">隐藏 Ctrl+Shift+H</button>
+  </div>
+  <p class="muted">只读提示，不读游戏内存。数值以游戏内实际为准。</p>
+</div>
 <script src="js/logic.js"></script>
+<script src="js/guide-data.js"></script>
+<script src="js/guide.js"></script>
 <script src="js/overlay.js"></script>
 </body>
 </html>

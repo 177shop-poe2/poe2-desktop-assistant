@@ -1,6 +1,6 @@
 [package]
 name = "poe2-desktop-assistant"
-version = "0.1.0"
+version = "0.2.0"
 description = "177shop 流放之路2桌面助手：过滤器管理器 / 悬浮计算器 / 开荒计时 / 剪贴板装备解析"
 edition = "2021"
 

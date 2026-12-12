@@ -87,3 +87,14 @@ assert.strictEqual(it3.res.lightning, 28);
 assert.strictEqual(it3.life, 72);
 
 console.log('ALL PASS');
+
+// 伴随提示路线
+const GD = require('../src/js/guide-data.js');
+const G = require('../src/js/guide.js');
+assert.strictEqual(GD.routes[0].id, 'monk');
+assert.ok(GD.routes[0].steps.length >= 10);
+assert.ok(GD.routes[0].steps[1].link.includes('集中范围'));
+assert.strictEqual(G.nextStep(GD.routes[0], 0), 1);
+assert.strictEqual(G.prevStep(GD.routes[0], 0), 0);
+assert.strictEqual(G.clampStep(GD.routes[0], 999), GD.routes[0].steps.length - 1);
+console.log('GUIDE PASS');
