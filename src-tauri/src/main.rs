@@ -131,7 +131,11 @@ fn open_overlay(app: AppHandle, kind: String) -> Result<(), String> {
         "guide" => ("伴随提示", 340.0, 420.0),
         _ => ("DPS 计算器", 360.0, 340.0),
     };
-    WebviewWindowBuilder::new(&app, &label, WebviewUrl::App(format!("overlay.html#{kind}").into()))
+    // 注意：打包版 WebviewUrl::App 带 #锚点会加载不到资源（白屏），
+    // 类型改用 initialization_script 注入，URL 只给纯路径。
+    let kind_js = format!("window.__OVERLAY_KIND__ = '{}';", kind);
+    WebviewWindowBuilder::new(&app, &label, WebviewUrl::App("overlay.html".into()))
+        .initialization_script(&kind_js)
         .title(title)
         .inner_size(w, h)
         .always_on_top(true)
