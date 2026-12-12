@@ -1,0 +1,1 @@
+{"$schema":"../gen/schemas/desktop-schema.json","description":"主窗口与悬浮窗权限：核心窗口操作 + 剪贴板读取（只读，不写）","identifier":"default","permissions":["core:default","clipboard-manager:allow-read-text"],"windows":["main","overlay-calc","overlay-timer"]}

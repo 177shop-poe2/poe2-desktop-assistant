@@ -1,0 +1,28 @@
+*{box-sizing:border-box}
+body{margin:0;font-family:"Microsoft YaHei",system-ui,sans-serif;background:#101418;color:#e8ecf1;font-size:14px}
+header{padding:16px 20px 4px}
+h1{font-size:20px;margin:0}
+.sub,.muted{color:#9aa7b4}
+nav#tabs{display:flex;gap:8px;padding:12px 20px;flex-wrap:wrap}
+nav#tabs button,.row button,button{cursor:pointer;border:1px solid #33404e;background:#1a222c;color:#e8ecf1;border-radius:6px;padding:8px 14px;min-height:36px}
+nav#tabs button.on{background:#2c74c4;border-color:#2c74c4;color:#fff}
+button.primary{background:#2c74c4;border-color:#2c74c4;color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.panel{display:none;padding:4px 20px 20px;max-width:860px}
+.panel.on{display:block}
+code{background:#1a222c;padding:2px 6px;border-radius:4px}
+kbd{background:#1a222c;border:1px solid #33404e;border-bottom-width:2px;padding:1px 6px;border-radius:4px}
+.tag{color:#7fd08a}
+.file-btn{display:inline-block;cursor:pointer;border:1px dashed #4a5a6a;border-radius:6px;padding:10px 16px;margin:8px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid4{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+fieldset{border:1px solid #33404e;border-radius:8px}
+label{display:block;margin:8px 0;color:#c6d0da}
+input,textarea{width:100%;margin-top:4px;padding:8px;border:1px solid #33404e;border-radius:6px;background:#0c1015;color:#e8ecf1}
+.result{white-space:pre-line;background:#141c26;border:1px solid #26313f;border-radius:8px;padding:12px;min-height:20px}
+.big-time{font-size:44px;font-variant-numeric:tabular-nums;margin:12px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.msg{color:#7fd08a}
+footer{padding:16px 20px;color:#9aa7b4;border-top:1px solid #26313f}
+body.overlay{padding:12px}
+body.overlay h3{margin:4px 0 8px}

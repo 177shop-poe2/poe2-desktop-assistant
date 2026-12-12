@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>177shop 流放之路2桌面助手</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>流放之路2桌面助手</h1>
+  <p class="sub">177SHOP.COM · 只做文件 / 剪贴板 / 悬浮窗，不读游戏内存、不自动化操作</p>
+</header>
+<nav id="tabs">
+  <button data-tab="filter" class="on">过滤器管理器</button>
+  <button data-tab="calc">悬浮计算器</button>
+  <button data-tab="timer">开荒计时</button>
+  <button data-tab="clip">剪贴板装备解析</button>
+</nav>
+
+<section id="tab-filter" class="panel on">
+  <h2>一键安装过滤器 + 语音包</h2>
+  <p>把本站过滤器工具生成的 <code>.filter</code> 和语音包 <code>.mp3</code> 一键装进游戏目录，省去手动找文件夹。</p>
+  <p>游戏目录：<code id="game-dir">检测中…</code> <span id="game-dir-state" class="tag"></span></p>
+  <label class="file-btn">选择 .filter / .mp3 文件<input id="filter-files" type="file" accept=".filter,.mp3" multiple hidden></label>
+  <ul id="filter-list"></ul>
+  <button id="filter-install" class="primary" disabled>安装到游戏目录</button>
+  <p id="filter-msg" class="msg"></p>
+  <h3>已安装的过滤器</h3>
+  <ul id="installed-list"><li class="muted">读取中…</li></ul>
+  <p class="muted">装好后进游戏：选项 → 游戏 → 物品过滤器，选你刚装的那个。语音包 mp3 与 .filter 同目录即可自动播报。</p>
+</section>
+
+<section id="tab-calc" class="panel">
+  <h2>DPS / 抗性悬浮计算器</h2>
+  <p>快捷键 <kbd>Ctrl+Shift+C</kbd> 呼出置顶小窗，游戏里不切窗口就能算。</p>
+  <button id="open-calc-overlay" class="primary">打开悬浮计算器</button>
+  <div class="grid2">
+    <fieldset><legend>武器 A</legend>
+      <label>物理最小<input id="a-pmin" type="number" value="40"></label>
+      <label>物理最大<input id="a-pmax" type="number" value="80"></label>
+      <label>元素平均点伤<input id="a-ele" type="number" value="20"></label>
+      <label>攻速<input id="a-aps" type="number" step="0.01" value="1.50"></label>
+    </fieldset>
+    <fieldset><legend>武器 B</legend>
+      <label>物理最小<input id="b-pmin" type="number" value="50"></label>
+      <label>物理最大<input id="b-pmax" type="number" value="90"></label>
+      <label>元素平均点伤<input id="b-ele" type="number" value="0"></label>
+      <label>攻速<input id="b-aps" type="number" step="0.01" value="1.50"></label>
+    </fieldset>
+  </div>
+  <p id="calc-result" class="result"></p>
+  <h3>抗性达标</h3>
+  <div class="grid4">
+    <label>火焰<input id="res-fire" type="number" value="75"></label>
+    <label>冰霜<input id="res-cold" type="number" value="75"></label>
+    <label>闪电<input id="res-lightning" type="number" value="75"></label>
+    <label>混沌<input id="res-chaos" type="number" value="0"></label>
+    <label>抗性上限<input id="res-cap" type="number" value="75"></label>
+    <label>战役惩罚<input id="res-penalty" type="number" value="0"></label>
+  </div>
+  <p id="res-result" class="result"></p>
+</section>
+
+<section id="tab-timer" class="panel">
+  <h2>开荒计时悬浮窗</h2>
+  <p>快捷键 <kbd>Ctrl+Shift+T</kbd> 呼出置顶小窗；章节打点记录每章用时。</p>
+  <button id="open-timer-overlay" class="primary">打开计时悬浮窗</button>
+  <p class="big-time" id="timer-display">00:00</p>
+  <div class="row">
+    <button id="timer-start" class="primary">开始 / 继续</button>
+    <button id="timer-lap">章节打点</button>
+    <button id="timer-reset">重置</button>
+  </div>
+  <ol id="timer-laps"></ol>
+</section>
+
+<section id="tab-clip" class="panel">
+  <h2>剪贴板装备解析</h2>
+  <p>游戏里把鼠标放在装备上按 <kbd>Ctrl+C</kbd>，回来点下面按钮，自动算 DPS、抗性、生命。</p>
+  <button id="clip-read" class="primary">读取剪贴板解析</button>
+  <textarea id="clip-text" rows="8" placeholder="也可以把装备文本粘贴到这里"></textarea>
+  <button id="clip-parse">解析粘贴内容</button>
+  <div id="clip-result" class="result"></div>
+</section>
+
+<footer>本站为玩家自制工具，与 Grinding Gear Games 无关。源码与更新：github.com/177shop-poe2</footer>
+<script src="js/logic.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

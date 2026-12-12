@@ -1,0 +1,156 @@
+// 177shop 流放之路2桌面助手（Tauri 2）
+// 红线：不读游戏内存、不注入、不自动化操作。只做三件事：
+// 1) 把 .filter/.mp3 写进游戏配置目录；2) 读剪贴板文本；3) 置顶悬浮窗。
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use base64::{engine::general_purpose::STANDARD, Engine as _};
+use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri_plugin_clipboard_manager::ClipboardExt;
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+
+#[derive(Serialize)]
+struct DirInfo {
+    path: String,
+    exists: bool,
+}
+
+#[derive(Deserialize)]
+struct InstallFile {
+    name: String,
+    base64: String,
+}
+
+/// 游戏配置目录：文档\My Games\Path of Exile 2（国际服/国服客户端同路径约定）
+fn filter_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    let docs = app
+        .path()
+        .document_dir()
+        .map_err(|e| format!("找不到文档目录：{e}"))?;
+    Ok(docs.join("My Games").join("Path of Exile 2"))
+}
+
+#[tauri::command]
+fn game_filter_dir(app: AppHandle) -> Result<DirInfo, String> {
+    let dir = filter_dir(&app)?;
+    Ok(DirInfo {
+        exists: dir.is_dir(),
+        path: dir.to_string_lossy().into_owned(),
+    })
+}
+
+#[tauri::command]
+fn list_filters(app: AppHandle) -> Result<Vec<String>, String> {
+    let dir = filter_dir(&app)?;
+    let mut names = Vec::new();
+    if dir.is_dir() {
+        for entry in std::fs::read_dir(&dir).map_err(|e| e.to_string())? {
+            let entry = entry.map_err(|e| e.to_string())?;
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if name.to_lowercase().ends_with(".filter") {
+                names.push(name);
+            }
+        }
+    }
+    names.sort();
+    Ok(names)
+}
+
+/// 只允许 .filter / .mp3，且文件名不带路径，防写到目录外。
+fn safe_name(name: &str) -> Result<String, String> {
+    let base = name.rsplit(['/', '\\']).next().unwrap_or(name).trim();
+    let lower = base.to_lowercase();
+    if base.is_empty() || base.contains("..") {
+        return Err(format!("文件名不合法：{name}"));
+    }
+    if !(lower.ends_with(".filter") || lower.ends_with(".mp3")) {
+        return Err(format!("只允许安装 .filter / .mp3：{name}"));
+    }
+    Ok(base.to_string())
+}
+
+#[tauri::command]
+fn install_files(app: AppHandle, files: Vec<InstallFile>) -> Result<Vec<String>, String> {
+    let dir = filter_dir(&app)?;
+    std::fs::create_dir_all(&dir).map_err(|e| format!("创建游戏目录失败：{e}"))?;
+    let mut installed = Vec::new();
+    for f in files {
+        let name = safe_name(&f.name)?;
+        let bytes = STANDARD
+            .decode(f.base64.as_bytes())
+            .map_err(|e| format!("文件解码失败 {name}：{e}"))?;
+        // 覆盖前留一份 .bak，装错能找回
+        let target = dir.join(&name);
+        if target.exists() {
+            let _ = std::fs::copy(&target, dir.join(format!("{name}.bak")));
+        }
+        std::fs::write(&target, bytes).map_err(|e| format!("写入失败 {name}：{e}"))?;
+        installed.push(name);
+    }
+    Ok(installed)
+}
+
+#[tauri::command]
+fn read_clipboard(app: AppHandle) -> Result<String, String> {
+    app.clipboard()
+        .read_text()
+        .map_err(|e| format!("剪贴板读取失败：{e}"))
+}
+
+/// 打开/聚焦置顶悬浮窗（kind = calc | timer）
+#[tauri::command]
+fn open_overlay(app: AppHandle, kind: String) -> Result<(), String> {
+    let label = format!("overlay-{kind}");
+    if let Some(win) = app.get_webview_window(&label) {
+        let _ = win.show();
+        let _ = win.set_focus();
+        return Ok(());
+    }
+    let (title, w, h) = if kind == "timer" {
+        ("开荒计时", 300.0, 380.0)
+    } else {
+        ("DPS 计算器", 360.0, 340.0)
+    };
+    WebviewWindowBuilder::new(&app, &label, WebviewUrl::App(format!("overlay.html#{kind}").into()))
+        .title(title)
+        .inner_size(w, h)
+        .always_on_top(true)
+        .resizable(true)
+        .build()
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+fn main() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, shortcut, event| {
+                    if event.state() != ShortcutState::Pressed {
+                        return;
+                    }
+                    let kind = if shortcut.key == Code::KeyT { "timer" } else { "calc" };
+                    let _ = open_overlay(app.clone(), kind.to_string());
+                })
+                .build(),
+        )
+        .setup(|app| {
+            // Ctrl+Shift+C 计算器 / Ctrl+Shift+T 计时；被占用时静默失败，不影响主窗口
+            let calc = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyC);
+            let timer = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyT);
+            let _ = app.global_shortcut().register(calc);
+            let _ = app.global_shortcut().register(timer);
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            game_filter_dir,
+            list_filters,
+            install_files,
+            read_clipboard,
+            open_overlay
+        ])
+        .run(tauri::generate_context!())
+        .expect("177shop 桌面助手启动失败");
+}
