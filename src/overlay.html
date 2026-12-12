@@ -41,7 +41,12 @@
     <button id="og-next" class="primary">下一步 Ctrl+Shift+N</button>
     <button id="og-hide">隐藏 Ctrl+Shift+H</button>
   </div>
-  <p class="muted">只读提示，不读游戏内存。数值以游戏内实际为准。</p>
+  <div class="row">
+    <button id="og-detect">识别等级/地图（读日志）</button>
+    <button id="og-jump" hidden>跳到建议步</button>
+  </div>
+  <p class="muted" id="og-detected"></p>
+  <p class="muted">只读提示与日志，不读游戏内存、不注入。数值以游戏内实际为准。</p>
 </div>
 <script src="js/logic.js"></script>
 <script src="js/guide-data.js"></script>

@@ -98,7 +98,26 @@ fn read_clipboard(app: AppHandle) -> Result<String, String> {
         .map_err(|e| format!("剪贴板读取失败：{e}"))
 }
 
-/// 打开/聚焦置顶悬浮窗（kind = calc | timer）
+/// 只读游戏日志尾部（识别等级/区域）：不注入、不读内存。
+#[tauri::command]
+fn read_client_log(app: AppHandle) -> Result<String, String> {
+    let docs = app.path().document_dir().map_err(|e| e.to_string())?;
+    let base = docs.join("My Games").join("Path of Exile 2");
+    for cand in [
+        base.join("logs").join("Client.txt"),
+        base.join("logs").join("LatestClient.txt"),
+        base.join("Client.txt"),
+    ] {
+        if cand.is_file() {
+            let data = std::fs::read(&cand).map_err(|e| e.to_string())?;
+            let start = data.len().saturating_sub(256 * 1024);
+            return Ok(String::from_utf8_lossy(&data[start..]).into_owned());
+        }
+    }
+    Err("未找到游戏日志 Client.txt（进游戏走几步再试）".to_string())
+}
+
+/// 打开/聚焦置顶悬浮窗（kind = calc | timer | guide）
 #[tauri::command]
 fn open_overlay(app: AppHandle, kind: String) -> Result<(), String> {
     let label = format!("overlay-{kind}");
@@ -163,6 +182,7 @@ fn main() {
             list_filters,
             install_files,
             read_clipboard,
+            read_client_log,
             open_overlay
         ])
         .run(tauri::generate_context!())

@@ -18,7 +18,8 @@
       var s = route.steps[step], p = G.progress(route, step);
       $('og-progress').textContent = s.act + ' · 等级 ' + s.level + ' · 第 ' + p.current + '/' + p.total + ' 步';
       $('og-title').textContent = s.title;
-      $('og-body').textContent = '去哪：' + s.go + '\n奖励：' + s.reward + '\n技能连接：' + s.link + '\n提示：' + s.tip;
+      $('og-body').textContent = '去哪：' + s.go + '\n奖励：' + s.reward + '\n技能连接：' + s.link +
+        '\n宝石点什么：' + (s.gems || s.link) + '\n提示：' + s.tip;
       try { localStorage.setItem('poe-guide', JSON.stringify({ route: route.id, step: step })); } catch (e) {}
     }
     sel.addEventListener('change', function () {
@@ -35,6 +36,21 @@
       window.__TAURI__.event.listen('guide-next', function () { step = G.nextStep(route, step); drawGuide(); });
       window.__TAURI__.event.listen('guide-prev', function () { step = G.prevStep(route, step); drawGuide(); });
     }
+    var suggested = null;
+    $('og-detect').addEventListener('click', function () {
+      var invoke = window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke;
+      if (!invoke) { $('og-detected').textContent = '浏览器预览不能读日志，请用桌面版。'; return; }
+      invoke('read_client_log').then(function (text) {
+        var r = G.parseClientLog(text);
+        suggested = G.suggestStep(route, r.level);
+        $('og-detected').textContent = '识别：' + (r.level ? r.level + '级' : '等级未知') +
+          (r.area ? ' · ' + r.area : ' · 区域未知');
+        $('og-jump').hidden = suggested === null || suggested === step;
+      }).catch(function (e) { $('og-detected').textContent = String(e); });
+    });
+    $('og-jump').addEventListener('click', function () {
+      if (suggested !== null) { step = suggested; $('og-jump').hidden = true; drawGuide(); }
+    });
     drawGuide();
   } else if (kind === 'timer') {
     $('overlay-timer').hidden = false;
