@@ -3,7 +3,8 @@
   'use strict';
   var L = window.PoeLogic;
   function $(id) { return document.getElementById(id); }
-  var kind = (location.hash || '#calc').slice(1);
+  var kind = window.__OVERLAY_KIND__ || (location.hash || '#calc').slice(1);
+  var boot = $('overlay-boot'); if (boot) boot.hidden = true;
   if (kind === 'guide') {
     $('overlay-guide').hidden = false;
     var routes = window.PoeGuideData.routes, G = window.PoeGuide;
