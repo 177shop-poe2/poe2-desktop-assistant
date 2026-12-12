@@ -1,1 +1,13 @@
-{"description": "177shop 流放之路2桌面助手（Tauri 2）", "devDependencies": {"@tauri-apps/cli": "^2"}, "name": "177shop-poe2-desktop", "private": true, "scripts": {"tauri": "tauri", "test": "node tests/logic.test.js"}, "version": "0.2.1"}
+{
+  "description": "177shop 流放之路2桌面助手（Tauri 2）",
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  },
+  "name": "177shop-poe2-desktop",
+  "private": true,
+  "scripts": {
+    "tauri": "tauri",
+    "test": "node tests/logic.test.js"
+  },
+  "version": "0.2.2"
+}
