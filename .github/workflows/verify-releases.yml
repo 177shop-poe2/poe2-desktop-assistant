@@ -23,9 +23,10 @@ jobs:
           if (-not $inst.WaitForExit(90000)) { Write-Host "INSTALL-TIMEOUT"; Stop-Process -Id $inst.Id -Force -ErrorAction SilentlyContinue }
           else { Write-Host "install exit=$($inst.ExitCode)" }
           Get-ChildItem $env:LOCALAPPDATA -Directory | ForEach-Object { Write-Host "DIR $($_.Name)" }
-          $cands = @("$env:LOCALAPPDATA\177shop-PoE2-Assistant\177shop-PoE2-Assistant.exe","$env:LOCALAPPDATA\Programs\177shop-PoE2-Assistant\177shop-PoE2-Assistant.exe")
-          $exe = $cands | Where-Object { Test-Path $_ } | Select-Object -First 1
-          if (-not $exe) { throw "installed exe not in known paths" }
+          Get-ChildItem "$env:LOCALAPPDATA\177shop-PoE2-Assistant" -Recurse | ForEach-Object { Write-Host "FILE $($_.FullName)" }
+          $exeObj = Get-ChildItem "$env:LOCALAPPDATA\177shop-PoE2-Assistant" -Filter *.exe | Where-Object { $_.Name -notlike "*uninstall*" } | Select-Object -First 1
+          if (-not $exeObj) { throw "installed exe not found" }
+          $exe = $exeObj.FullName
           Write-Host "exe=$exe"
           Add-Type -AssemblyName System.Windows.Forms
           Add-Type -AssemblyName System.Drawing
