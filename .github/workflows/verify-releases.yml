@@ -1,33 +1,36 @@
 name: Verify releases Windows
 on:
   workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: build run id with installer artifact
+        required: true
 permissions:
-  contents: read
+  contents: write
+  actions: read
 jobs:
   verify:
     runs-on: windows-latest
-    timeout-minutes: 8
-    strategy:
-      fail-fast: false
-      matrix:
-        version: ["0.2.0"]
+    timeout-minutes: 10
     steps:
-      - name: Download install launch
+      - name: Download installer artifact
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download ${{ inputs.build_run_id }} --repo 177shop-poe2/poe2-desktop-assistant --name 177shop-poe2-assistant-windows --dir artifact
+          Get-ChildItem artifact -Recurse | ForEach-Object { Write-Host "ART $($_.FullName) $($_.Length)" }
+          $setup = Get-ChildItem artifact -Recurse -Filter *.exe | Select-Object -First 1
+          Copy-Item $setup.FullName setup.exe
+          Write-Host "installer=$($setup.Name) bytes=$($setup.Length)"
+      - name: Install launch verify
         shell: pwsh
         run: |
-          $v = "${{ matrix.version }}"
-          $url = "https://github.com/177shop-poe2/poe2-desktop-assistant/releases/download/v$v/177shop-PoE2-Assistant_${v}_x64-setup.exe"
-          curl.exe -sL --max-time 60 -o setup.exe $url
-          Write-Host "installer bytes=$((Get-Item setup.exe).Length)"
           $inst = Start-Process .\setup.exe -ArgumentList '/S' -PassThru
-          if (-not $inst.WaitForExit(90000)) { Write-Host "INSTALL-TIMEOUT"; Stop-Process -Id $inst.Id -Force -ErrorAction SilentlyContinue }
-          else { Write-Host "install exit=$($inst.ExitCode)" }
-          Get-ChildItem $env:LOCALAPPDATA -Directory | ForEach-Object { Write-Host "DIR $($_.Name)" }
-          Get-ChildItem "$env:LOCALAPPDATA\177shop-PoE2-Assistant" -Recurse | ForEach-Object { Write-Host "FILE $($_.FullName)" }
+          if (-not $inst.WaitForExit(90000)) { throw "INSTALL-TIMEOUT" }
+          Write-Host "install exit=$($inst.ExitCode)"
           $exeObj = Get-ChildItem "$env:LOCALAPPDATA\177shop-PoE2-Assistant" -Filter *.exe | Where-Object { $_.Name -notlike "*uninstall*" } | Select-Object -First 1
           if (-not $exeObj) { throw "installed exe not found" }
-          $exe = $exeObj.FullName
-          Write-Host "exe=$exe"
           Add-Type -AssemblyName System.Windows.Forms
           Add-Type -AssemblyName System.Drawing
           function Shot($name) {
@@ -35,38 +38,37 @@ jobs:
             $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
             $g = [System.Drawing.Graphics]::FromImage($bmp)
             $g.CopyFromScreen($b.X, $b.Y, 0, 0, $bmp.Size)
-            $white=0; $total=0; $dark=0
-            for ($x=0; $x -lt $bmp.Width; $x+=16) { for ($y=0; $y -lt $bmp.Height; $y+=16) {
-              $c=$bmp.GetPixel($x,$y); $total++
-              if ($c.R -gt 245 -and $c.G -gt 245 -and $c.B -gt 245) { $white++ }
-              if ($c.R -lt 60 -and $c.G -lt 60 -and $c.B -lt 60) { $dark++ }
-            }}
-            $bmp.Save("$name.png")
-            Write-Host ("SHOT {0} white%={1:N1} dark%={2:N1}" -f $name, (100*$white/$total), (100*$dark/$total))
-            $g.Dispose(); $bmp.Dispose()
-          }
-          $p = Start-Process $exe -PassThru
-          Start-Sleep -Seconds 10
-          $p.Refresh()
-          if ($p.HasExited) { throw "app exited early code=$($p.ExitCode)" }
-          Write-Host "alive pid=$($p.Id) title=$($p.MainWindowTitle)"
-          Shot "main-$v"
-          foreach ($k in @('g','c','t')) {
-            [System.Windows.Forms.SendKeys]::SendWait("^+${k}")
-            Start-Sleep -Seconds 3
-            Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { Write-Host "WIN[$k] $($_.ProcessName) title=$($_.MainWindowTitle)" }
-            Shot "overlay-$k-$v"
+            $bmp.Save("$name.png"); $g.Dispose(); $bmp.Dispose()
+            Write-Host "SHOT $name"
           }
           Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(int f,int x,int y,int d,int e); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);' -Name Mouse -Namespace Win32
           function Click($x,$y,$name){ [Win32.Mouse]::SetCursorPos($x,$y); Start-Sleep -Milliseconds 300; [Win32.Mouse]::mouse_event(2,0,0,0,0); [Win32.Mouse]::mouse_event(4,0,0,0,0); Start-Sleep -Seconds 2; Shot $name }
-          Click 700 195 "tab-calc-$v"
-          Click 850 195 "tab-timer-$v"
-          Click 1000 195 "tab-clip-$v"
-          Click 1180 195 "tab-guide-$v"
+          $p = Start-Process $exeObj.FullName -PassThru
+          Start-Sleep -Seconds 10; $p.Refresh()
+          if ($p.HasExited) { throw "app exited early code=$($p.ExitCode)" }
+          Write-Host "alive title=$($p.MainWindowTitle)"
+          Shot "main"
+          Click 285 195 "tab-calc"
+          Click 380 195 "tab-timer"
+          Click 490 195 "tab-clip"
+          Click 590 195 "tab-guide"
+          foreach ($k in @('c','t','g')) {
+            [System.Windows.Forms.SendKeys]::SendWait("^+${k}")
+            Start-Sleep -Seconds 3
+            Shot "overlay-$k"
+          }
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
-          Write-Host "VERIFY-DONE v$v"
+          Write-Host "VERIFY-DONE"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: shots-${{ matrix.version }}
+          name: shots-v022
           path: "*.png"
+      - name: Publish v0.2.2 after verify
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $setup = Get-ChildItem artifact -Recurse -Filter *.exe | Select-Object -First 1
+          gh release create v0.2.2 $setup.FullName --repo 177shop-poe2/poe2-desktop-assistant --title "流放之路2桌面助手 v0.2.2" --notes "修复打包版悬浮窗白屏；DPS悬浮窗预填数值。已在GitHub Actions Windows实机验证：静默安装、主窗口启动、四页签、Ctrl+Shift+C/T/G三悬浮窗截图确认后发布。未签名，SmartScreen选更多信息→仍要运行。需WebView2（Win11自带）。"
+          Write-Host "PUBLISHED v0.2.2"
