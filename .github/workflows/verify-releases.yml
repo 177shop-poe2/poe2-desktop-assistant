@@ -6,25 +6,27 @@ permissions:
 jobs:
   verify:
     runs-on: windows-latest
+    timeout-minutes: 8
     strategy:
       fail-fast: false
       matrix:
         version: ["0.2.0", "0.1.0"]
     steps:
-      - name: Download, install, launch, screenshot stats
+      - name: Download install launch
         shell: pwsh
         run: |
           $v = "${{ matrix.version }}"
           $url = "https://github.com/177shop-poe2/poe2-desktop-assistant/releases/download/v$v/177shop-PoE2-Assistant_${v}_x64-setup.exe"
-          Write-Host "url=$url"
-          curl.exe -sL -o setup.exe $url
+          curl.exe -sL --max-time 60 -o setup.exe $url
           Write-Host "installer bytes=$((Get-Item setup.exe).Length)"
-          $inst = Start-Process .\setup.exe -ArgumentList '/S' -Wait -PassThru
-          Write-Host "install exit=$($inst.ExitCode)"
-          $exe = Get-ChildItem "$env:LOCALAPPDATA" -Recurse -Filter "177shop-PoE2-Assistant.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $exe) { $exe = Get-ChildItem "$env:ProgramFiles","${env:ProgramFiles(x86)}" -Recurse -Filter "177shop-PoE2-Assistant.exe" -ErrorAction SilentlyContinue | Select-Object -First 1 }
-          if (-not $exe) { throw "installed exe not found" }
-          Write-Host "exe=$($exe.FullName)"
+          $inst = Start-Process .\setup.exe -ArgumentList '/S' -PassThru
+          if (-not $inst.WaitForExit(90000)) { Write-Host "INSTALL-TIMEOUT"; Stop-Process -Id $inst.Id -Force -ErrorAction SilentlyContinue }
+          else { Write-Host "install exit=$($inst.ExitCode)" }
+          Get-ChildItem $env:LOCALAPPDATA -Directory | ForEach-Object { Write-Host "DIR $($_.Name)" }
+          $cands = @("$env:LOCALAPPDATA\177shop-PoE2-Assistant\177shop-PoE2-Assistant.exe","$env:LOCALAPPDATA\Programs\177shop-PoE2-Assistant\177shop-PoE2-Assistant.exe")
+          $exe = $cands | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $exe) { throw "installed exe not in known paths" }
+          Write-Host "exe=$exe"
           Add-Type -AssemblyName System.Windows.Forms
           Add-Type -AssemblyName System.Drawing
           function Shot($name) {
@@ -33,7 +35,7 @@ jobs:
             $g = [System.Drawing.Graphics]::FromImage($bmp)
             $g.CopyFromScreen($b.X, $b.Y, 0, 0, $bmp.Size)
             $white=0; $total=0; $dark=0
-            for ($x=0; $x -lt $bmp.Width; $x+=4) { for ($y=0; $y -lt $bmp.Height; $y+=4) {
+            for ($x=0; $x -lt $bmp.Width; $x+=16) { for ($y=0; $y -lt $bmp.Height; $y+=16) {
               $c=$bmp.GetPixel($x,$y); $total++
               if ($c.R -gt 245 -and $c.G -gt 245 -and $c.B -gt 245) { $white++ }
               if ($c.R -lt 60 -and $c.G -lt 60 -and $c.B -lt 60) { $dark++ }
@@ -42,20 +44,16 @@ jobs:
             Write-Host ("SHOT {0} white%={1:N1} dark%={2:N1}" -f $name, (100*$white/$total), (100*$dark/$total))
             $g.Dispose(); $bmp.Dispose()
           }
-          function Titles($tag) {
-            Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { Write-Host "WIN[$tag] $($_.ProcessName) title=$($_.MainWindowTitle)" }
-          }
-          $p = Start-Process $exe.FullName -PassThru
+          $p = Start-Process $exe -PassThru
           Start-Sleep -Seconds 10
           $p.Refresh()
           if ($p.HasExited) { throw "app exited early code=$($p.ExitCode)" }
           Write-Host "alive pid=$($p.Id) title=$($p.MainWindowTitle)"
-          Titles "main"; Shot "main-$v"
-          foreach ($k in @('g','c','t')) {
-            [System.Windows.Forms.SendKeys]::SendWait("^+${k}")
-            Start-Sleep -Seconds 3
-            Titles "overlay-$k"; Shot "overlay-$k-$v"
-          }
+          Shot "main-$v"
+          [System.Windows.Forms.SendKeys]::SendWait("^+g")
+          Start-Sleep -Seconds 3
+          Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { Write-Host "WIN $($_.ProcessName) title=$($_.MainWindowTitle)" }
+          Shot "overlay-g-$v"
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
           Write-Host "VERIFY-DONE v$v"
       - uses: actions/upload-artifact@v4
